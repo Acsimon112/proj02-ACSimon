@@ -1,0 +1,38 @@
+---
+title: "data_analysis"
+format: html
+---
+```{r}
+library(tidyverse)
+```
+
+```{r}
+deathData <- read_csv("data/cleanData.csv")
+yearlyDeaths <- read_csv("data/yearlyDeaths.csv")
+```
+
+With our data clean and ready to use, we can begin looking at the most prevalent causes of death per county. This should serve as a solid starting point and let us decide which specific causes we want to look further into.
+
+To do this, I'm taking the mean death rate for each cause across all observed counties, and ordering them from highest to lowest. 
+
+```{r}
+yearlyDeaths %>%
+  filter(Cause_Desc != "All causes (total)") %>%
+  group_by(Cause_Desc) %>%
+  summarise(
+    mean_rate = mean(observed_rate, na.rm = TRUE)
+  ) %>%
+  arrange(desc(mean_rate)) %>%
+  ggplot(aes(y = Cause_Desc, x = mean_rate)) +
+  geom_col() +
+  labs(
+    title = "Average Death Rates by Cause",
+    x = "Death Rate (Per 100k)",
+    y = "Cause of Death"
+  )
+```
+Unsurprisingly, the two highest by a large margin is heart disease and malignant neoplasms (cancer). This was expected, but I think it's still worth seeing if different populations and demographics see a change in this average rate.
+
+``` {r}
+
+```

@@ -1,6 +1,7 @@
 ---
 title: "Data Management"
 format: pdf
+echo: false
 ---
 
 ```{r}
@@ -14,5 +15,71 @@ library(tidyverse)
 
 
 deathdata_raw <- read_csv("data/2026-10_deaths_provisional_county_month_sup.csv")
-glimpse(deathdata_raw)
+```
+
+After cleaning up the population data I want to select some potential predictors to check my response variable (death rate). Let's look at ages under 18, over 65, median age, and total population. 
+```{r}
+#| label: load-data
+#| cache: true
+
+
+popData_raw <- read_csv("data/ACSCP1Y2025.CP05-Data.csv")
+
+popClean<- popData_raw %>%
+  transmute(
+    county = str_remove(NAME, " County, California"),
+    population = as.numeric(CP05_2025_001E),
+    median_age = as.numeric(CP05_2025_018E),
+    under_18_pct = as.numeric(CP05_2025_019E),
+    over_65_pct = as.numeric(CP05_2025_024E)
+  )
+
+
+```
+```{r}
+combo <- deathdata_raw %>%
+  left_join(
+    popClean,
+    by = c("County" = "county")
+  )
+
+popCount <- combo %>%
+  filter(!is.na(population))
+
+finalData <- popCount %>%
+  filter(
+    Year == 2025,
+    Strata == "Total Population"
+  )
+
+write_csv(finalData, "data/cleanData.csv")
+```
+
+
+```{r}
+finalData %>%
+  summarise(
+    years = paste(unique(Year), collapse = ", "),
+    strata = paste(unique(Strata), collapse = ", "),
+    rows = n()
+  )
+
+yearly_deaths <- finalData %>%
+  group_by(County, Cause_Desc) %>%
+  summarise(
+    yearly_death_count = sum(Count, na.rm = TRUE),
+    suppressed_months = sum(is.na(Count)),
+    observed_months = sum(!is.na(Count)),
+    population = first(population),
+    .groups = "drop"
+  )
+```
+Aggregate monthly deaths into annual deaths per cause, keeping into account the months that have suppressed data. This is because months with particularly low numbers of a given cause may be suppressed to keep the identities of the departed private. this is a MASSIVE LIMITATION of my data, as some months present incomplete data and cannot give a completely accurate readout of how many deaths occur yearly that are attributed to a given cause. This simply becomes a lower bound that I can work with.
+```{r}
+yearly_deaths <- yearly_deaths %>%
+  mutate(
+    observed_rate = yearly_death_count / population * 100000
+  )
+
+write_csv(yearly_deaths, "data/yearlyDeaths.csv")
 ```
