@@ -51,3 +51,5 @@ rsconnect/
 
 #ignore data for now
 data/
+/.quarto/
+**/*.quarto_ipynb

@@ -3,16 +3,25 @@ project:
   output-dir: _site
   render:
     - index.qmd
+    - data_analysis.qmd
+    - data_management.qmd
 
 website:
   title: "California Death Rate Analysis"
+  navbar:
+    left:
+      - href: index.qmd
+        text: "Home"
+      - href: data_management.qmd
+        text: "Data Management"
+      - href: data_analysis.qmd
+        text: "Data Analysis"
 
 format:
   html:
-    theme: flatly
+    theme: sandstone
     toc: true
 
 execute:
-  echo: false
   warning: false
   message: false

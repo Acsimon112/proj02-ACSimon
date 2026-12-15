@@ -1,5 +1,5 @@
 ---
-title: "data_analysis"
+title: "Data Analysis"
 author: "Abraham Simon"
 format: html
 ---
@@ -9,7 +9,6 @@ library(tidymodels)
 ```
 
 ```{r}
-deathData <- read_csv("data/cleanData.csv")
 yearlyDeaths <- read_csv("data/yearlyDeaths.csv")
 ```
 
@@ -108,3 +107,62 @@ This model shows us a very weak correlation between population and cancer mortal
 
 We  have an intercept of 151.71, which would mean that in a county with 0 population we would see a rate of 151.71 annual deaths due to cancer. This obviously is not helpful with our data, as it's impossible for 151 people to die yearly if there is nobody in that county. I think with this particular predictor, there isn't much to note that would help further our recommendations, so I turn my attention to median age.
 
+```{r}
+cancer_fit_2 <- linear_reg() %>%
+  set_engine("lm") %>%
+  fit(observed_rate ~ median_age, data = cancerData)
+
+tidy(cancer_fit_2)
+```
+This predictor is a much better fit for my data, as we see for every one year increase in median age we expect the annual death rate to increase by about 7.3 per 100k population. The intercept is also not important, as for a median age of 0 we would have a death rate of -137 per 100k. That is way outside of our observed range and also makes no sense.
+
+We have a P value very close to zero, which points to a relationship as well, which is grounds for me to further my work with median_age as a predictor. Knowing population didn't have a significant effect on death rates on its own, I wanted to see if it could be helpful in multiple linear regression. So, that is where I went next.
+
+```{r}
+cancer_fit_3 <- linear_reg() %>%
+  set_engine("lm") %>%
+  fit(observed_rate ~ median_age + population.x, data = cancerData)
+
+tidy(cancer_fit_3)
+
+bind_rows(
+  glance(cancer_fit) |> mutate(model = "Population"),
+  glance(cancer_fit_2) |> mutate(model = "Median Age"),
+  glance(cancer_fit_3) |> mutate(model = "Combined")
+) %>%
+  select(model, r.squared, adj.r.squared)
+```
+Much like the previous model, we can see an increase of about 7.4 annual deaths per 100,000 residents with population now accounted for. It's not a significant change at all, and I find that rather interesting. While my first thought would be that a higher population would point to higher death counts (which is true, but not what I am doing), I ended up realizing I was mistaken in my original thoughts that I would be seeing any sort of significant change. That being said, the simpler median age model is likely a better fit for the data, as population is not a significant contributor to death rates contrary to my initial belief. This is backed up by its adjusted R squared value being higher than the combined model, which points to added complexity without significance to justify it.
+
+```{r}
+cancerData %>%
+  ggplot(aes(x = median_age, y = observed_rate)) +
+  geom_point() +
+  geom_smooth(method = "lm", color = "blue") +
+  labs(
+    title = "Relationship Between Median Age and Cancer Mortality Rate",
+    x = "Median Age",
+    y = "Observed Death Rate (Per 100k Population)"
+  )
+```
+So, moving on from here I decided that it would be wise to look at a larger number of causes instead of just cancer. Showing that age has to do with higher death rates might work for cancer or heart disease but what about accidental deaths? I took the top 6 highest death rates and plotted a regression line on each of them.
+```{r}
+top_7 <- yearlyDeaths %>%
+  filter(Cause_Desc %in% c("Malignant neoplasms", "Diseases of heart", "Accidents (unintentional injuries)", "Cerebrovascular diseases", "Alzheimer's disease", "Chronic lower respiratory diseases", "Diabetes mellitus"))
+
+
+
+top_7 %>%
+  ggplot(aes(x = median_age, y = observed_rate, color = Cause_Desc)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = TRUE) +
+  facet_wrap(~ Cause_Desc, ncol = 3) +
+  labs(
+    title = "Relationship Between Median Age and Mortality by Cause",
+    x = "Median Age",
+    y = "Observed Deaths per 100,000 Residents"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+I was surprised to find that median age was only closely associated with cancer and heart disease, with other death rates having a potentially flat or slightly negative line. This definitely warrants more research, and potentially more predictors to test if there is a better overall fit for a model. Population size is not an effective predictor for mortality rates, and median age alone does not account for all possible factors. 

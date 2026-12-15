@@ -2,10 +2,64 @@
 title: "Death Rates Across California"
 subtitle: "Population and Age demographics - 2025"
 format: html
+execute:
+  echo: false
 ---
 
 ```{r}
+library(tidyverse)
 deathData <- read_csv("data/cleanData.csv")
 yearlyDeaths <- read_csv("data/yearlyDeaths.csv")
 ```
 
+# Problem Statement
+Deciding where funding should go when it comes to preventing death is not easy. We need to find a way to make the most of limited funds by allocating them where they would help the most people.
+
+# Research Question
+"Does the population of a county affect the mortality rate within that county?"
+
+```{r}
+yearlyDeaths %>%
+  filter(Cause_Desc != "All causes (total)") %>%
+  group_by(Cause_Desc) %>%
+  summarise(
+    mean_rate = mean(observed_rate, na.rm = TRUE)
+  ) %>%
+  arrange(desc(mean_rate)) %>%
+  ggplot(aes(y = reorder(Cause_Desc, mean_rate), x = mean_rate)) +
+  geom_col() +
+  labs(
+    title = "Average Death Rates by Cause",
+    x = "Death Rate (Per 100k)",
+    y = "Cause of Death"
+  )
+```
+```{r}
+top_7 <- yearlyDeaths %>%
+  filter(Cause_Desc %in% c("Malignant neoplasms", "Diseases of heart", "Accidents (unintentional injuries)", "Cerebrovascular diseases", "Alzheimer's disease", "Chronic lower respiratory diseases", "Diabetes mellitus"))
+
+
+
+top_7 %>%
+  ggplot(aes(x = median_age, y = observed_rate, color = Cause_Desc)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = TRUE) +
+  facet_wrap(~ Cause_Desc, ncol = 3) +
+  labs(
+    title = "Relationship Between Median Age and Mortality by Cause",
+    x = "Median Age",
+    y = "Observed Deaths per 100,000 Residents"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+# Findings
+Population did not have much relation to mortality rates, but median age did on the top two causes of death: Heart disease and Cancer.
+
+# Recommendations
+
+More research needs to be conducted with additional predictors to find a better fit for other causes, but the most common show a positive relationship with the median age of a county. As such, I recommend counties consider their age demographics when allocating funds for research into preventative measures and treatment for cancer and heart disease.
+
+# Limitations
+- suppressed observations
+- not all counties present in census data

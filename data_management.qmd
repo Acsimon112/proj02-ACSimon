@@ -1,8 +1,7 @@
 ---
 title: "Data Management"
 author: "Abraham Simon"
-format: pdf
-echo: false
+format: html
 ---
 
 ```{r}
@@ -16,15 +15,11 @@ library(tidyverse)
 
 
 deathdata_raw <- read_csv("data/2026-10_deaths_provisional_county_month_sup.csv")
+popData_raw <- read_csv("data/ACSCP1Y2025.CP05-Data.csv")
 ```
 
 After cleaning up the population data I want to select some potential predictors to check my response variable (death rate). Let's look at ages under 18, over 65, median age, and total population. 
 ```{r}
-#| label: load-data
-#| cache: true
-
-
-popData_raw <- read_csv("data/ACSCP1Y2025.CP05-Data.csv")
 
 popClean<- popData_raw %>%
   transmute(
