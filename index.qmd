@@ -1,0 +1,11 @@
+---
+title: "Death Rates Across California"
+subtitle: "Population and Age demographics - 2025"
+format: html
+---
+
+```{r}
+deathData <- read_csv("data/cleanData.csv")
+yearlyDeaths <- read_csv("data/yearlyDeaths.csv")
+```
+

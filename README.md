@@ -28,6 +28,8 @@ https://data.chhs.ca.gov/dataset/58619b69-b3cb-41a7-8bfc-fc3a524a9dd4/resource/2
 
 https://data.ca.gov/@california-health-and-human-services-agency/calhhs-data-de-identification-guidelines-reference-dataset/r/d3e02ccd-9081-453d-85dc-7f70df4907bd
 
+https://data.census.gov/table/ACSCP1Y2025.CP05?q=demographics&g=040XX00US06$0500000
+
 
 ### b. Variables of interest
 

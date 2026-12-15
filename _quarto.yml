@@ -1,0 +1,18 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+
+website:
+  title: "California Death Rate Analysis"
+
+format:
+  html:
+    theme: flatly
+    toc: true
+
+execute:
+  echo: false
+  warning: false
+  message: false

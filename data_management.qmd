@@ -1,5 +1,6 @@
 ---
 title: "Data Management"
+author: "Abraham Simon"
 format: pdf
 echo: false
 ---
@@ -27,7 +28,7 @@ popData_raw <- read_csv("data/ACSCP1Y2025.CP05-Data.csv")
 
 popClean<- popData_raw %>%
   transmute(
-    county = str_remove(NAME, " County, California"),
+    County = str_remove(NAME, " County, California"),
     population = as.numeric(CP05_2025_001E),
     median_age = as.numeric(CP05_2025_018E),
     under_18_pct = as.numeric(CP05_2025_019E),
@@ -40,7 +41,7 @@ popClean<- popData_raw %>%
 combo <- deathdata_raw %>%
   left_join(
     popClean,
-    by = c("County" = "county")
+    by = "County"
   )
 
 popCount <- combo %>%
@@ -57,13 +58,6 @@ write_csv(finalData, "data/cleanData.csv")
 
 
 ```{r}
-finalData %>%
-  summarise(
-    years = paste(unique(Year), collapse = ", "),
-    strata = paste(unique(Strata), collapse = ", "),
-    rows = n()
-  )
-
 yearly_deaths <- finalData %>%
   group_by(County, Cause_Desc) %>%
   summarise(
@@ -79,6 +73,12 @@ Aggregate monthly deaths into annual deaths per cause, keeping into account the 
 yearly_deaths <- yearly_deaths %>%
   mutate(
     observed_rate = yearly_death_count / population * 100000
+  )
+
+yearly_deaths <- yearly_deaths %>%
+  left_join(
+    popClean,
+    by = "County"
   )
 
 write_csv(yearly_deaths, "data/yearlyDeaths.csv")

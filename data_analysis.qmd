@@ -1,9 +1,11 @@
 ---
 title: "data_analysis"
+author: "Abraham Simon"
 format: html
 ---
 ```{r}
 library(tidyverse)
+library(tidymodels)
 ```
 
 ```{r}
@@ -31,8 +33,78 @@ yearlyDeaths %>%
     y = "Cause of Death"
   )
 ```
-Unsurprisingly, the two highest by a large margin is heart disease and malignant neoplasms (cancer). This was expected, but I think it's still worth seeing if different populations and demographics see a change in this average rate.
+Unsurprisingly, the two highest by a large margin is heart disease and malignant neoplasms (cancer). This was expected, but I think it's still worth seeing if different populations and demographics see a change in this average rate. Since malignant neoplasms make up the largest contribution, slightly edging out over heart disease, I want to take a look at that cause of death through a few lenses. So I decided a facet wrap would be a great next step.
 
 ``` {r}
-
+yearlyDeaths %>%
+  filter(Cause_Desc == "Malignant neoplasms") %>%
+  pivot_longer(
+    cols = c(population.x, median_age, under_18_pct, over_65_pct),
+    names_to = "predictor",
+    values_to = "value"
+  ) %>%
+  ggplot(aes(x = value, y = observed_rate)) +
+  geom_point() +
+  facet_wrap(~ predictor, scales = "free_x", ncol = 2) +
+  labs(
+    title = "Relationship Between Demographics and Cancer Mortality",
+    x = NULL,
+    y = "Observed Deaths per 100,000 Residents"
+  )
 ```
+From here I can see a few patterns emerging, namely a potential positive linear relationship with median age & percentage of population over 65. What this may tell us is that counties with a higher concentration of older people have a higher mortality rate due to cancer. Notably, we see a possible negative linear trend with death rate falling as the percentage of the population under 18 increases. This likely has to do with cancer being something that comes up later in life. Next, I wanted to look at the next highest cause: Heart disease. It's also important to note the outlier in population size present on the population plot. Los Angeles county has a much higher population than any other county in california, and it is our culprit. Even then, no clear relationship exists in the plot that would suggest population has anything to do with the cancer rate as of right now. This leads me to believe there might be more of a connection to the age of a population and its leading cause of death as opposed to the size of a population. So next, I want to see whether this remains a trend for our next highest cause.
+
+``` {r}
+yearlyDeaths |>
+  filter(Cause_Desc == "Diseases of heart") %>%
+  pivot_longer(
+    cols = c(population.x, median_age, under_18_pct, over_65_pct),
+    names_to = "predictor",
+    values_to = "value"
+  ) %>%
+  ggplot(aes(x = value, y = observed_rate)) +
+  geom_point() +
+  facet_wrap(~ predictor, scales = "free_x", ncol = 2) +
+  labs(
+    title = "Relationship Between Demographics and Heart Disease Related Mortality",
+    x = NULL,
+    y = "Observed Deaths per 100,000 Residents"
+  )
+```
+We see a similar story to cancer with this, an apparent upward trend with median age and percentage of population over 65, and a potential downward trend with an increase in the population that is under 18. It's not unreasonable to assume that age may play a factor into the mortality rates. This might warrant exploration into whether the apparent trend remains true for some of the less common causes of death, but that is not our focus. As someone trying to recommend the best course of action for preventative measures, or potential research funding, I want to make sure our resources are used as effectively as possible. 
+
+Outside of that, there is a notable outlier in the observed death rate I wanted to look at. In each plot, we see one that reported a rate of over 300 heart disease related deaths per 100k population. Another exists in a county that apppears to have zero deaths in every category.
+
+```{r}
+yearlyDeaths %>%
+  filter(Cause_Desc == "Diseases of heart", observed_rate > 300)
+
+yearlyDeaths %>%
+  filter(Cause_Desc == "Diseases of heart", observed_rate < 1)
+```
+This is Shasta county, and I wonder if it has to do with the fact that we have complete heart disease data with no suppressed months, or if it is just truly an outlier. The other outlier in the opposite case is San Benito county, which suppressed all 12 months of data and registers as 0 on the plot.
+
+```{r}
+cancerData <- yearlyDeaths %>%
+  filter(Cause_Desc == "Malignant neoplasms")
+```
+
+Starting with cancer, I wanted to then look into fitting a model to the data I have. Since I want to focus on the highest death rates, I'm starting with cancer. First, I want to see the correlation coefficients between each of my predictors.
+
+```{r}
+cancerData |>
+  select(population.x, median_age, over_65_pct, under_18_pct) |>
+  cor()
+```
+We see a very strong correlation between median_age and over_65_pct, which tells me that it might not be worth doing multiple linear regression using both of those as a predictor, since they are largely the same. We also see some strong negative correlation with median_age and under_18_pct. Thus, when preparing my regression model I will be looking at population and median age as two predictors most likely.
+```{r}
+cancer_fit <- linear_reg() %>%
+  set_engine("lm") %>%
+  fit(observed_rate ~ population.x, data = cancerData)
+
+tidy(cancer_fit)
+```
+This model shows us a very weak correlation between population and cancer mortality rate, the increase per 100,000 residents is so small that it's probably not worth pursuing further. This is further shown by our p-value of .913, which suggests that there likely isn't any relationship by the population size and mortality rate.
+
+We  have an intercept of 151.71, which would mean that in a county with 0 population we would see a rate of 151.71 annual deaths due to cancer. This obviously is not helpful with our data, as it's impossible for 151 people to die yearly if there is nobody in that county. I think with this particular predictor, there isn't much to note that would help further our recommendations, so I turn my attention to median age.
+
